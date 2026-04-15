@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Soft Coach</title>
+<style>
+  :root{
+    --bg:#f7f3ee;
+    --card:#ffffff;
+    --ink:#3a342f;
+    --muted:#7a7168;
+    --accent:#d8c9bb;
+    --accent2:#efe6dd;
+    --good:#4f7a58;
+    --warn:#9b6b2f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:18px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:linear-gradient(180deg,var(--bg),#efe8df);
+    color:var(--ink);
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  .card{
+    background:var(--card); border-radius:20px; padding:16px; margin:0 0 14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.06);
+  }
+  h1{font-size:28px;margin:8px 0 4px}
+  h2{font-size:18px;margin:0 0 12px}
+  p{margin:6px 0}
+  .sub{color:var(--muted);font-size:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pill{
+    display:inline-block;padding:8px 12px;border-radius:999px;background:var(--accent2);
+    font-size:13px;margin:4px 6px 0 0
+  }
+  input,select,button{
+    width:100%;padding:13px 14px;border-radius:14px;border:1px solid #e8e0d8;font-size:16px;
+  }
+  input,select{background:#fff}
+  button{
+    background:var(--accent); color:#2f2924; border:none; font-weight:600;
+  }
+  button.secondary{background:#f3eee8}
+  .dropdown{
+    border:1px solid #eadfd3;border-radius:14px;margin-top:8px;max-height:220px;overflow:auto;background:#fff;
+  }
+  .option{padding:12px 14px;border-bottom:1px solid #f2ebe3;cursor:pointer}
+  .option:last-child{border-bottom:none}
+  .option small{display:block;color:var(--muted);margin-top:2px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:#faf7f3;border-radius:16px;padding:12px}
+  .big{font-size:26px;font-weight:700}
+  .progress{height:12px;background:#eee5db;border-radius:999px;overflow:hidden;margin-top:8px}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,#cbb7a5,#b79f8b)}
+  ul{margin:8px 0 0 18px;padding:0}
+  .food-chip{
+    display:inline-flex;align-items:center;gap:8px;background:#f8f4ef;border-radius:999px;padding:8px 12px;margin:6px 6px 0 0;
+    font-size:13px
+  }
+  .mini{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="pill">Goal: Lose weight faster</div>
+    <div class="pill">Pattern: Skip breakfast</div>
+    <div class="pill">Struggles: nights, weekends, emotions, snacking</div>
+    <h1>Soft Coach</h1>
+    <p class="sub">Built around your real life: faster fat-loss support, later first meal, and strong guardrails for rough days.</p>
+  </div>
+
+  <div class="card">
+    <h2>Today</h2>
+    <div class="stats">
+      <div class="stat"><div class="mini">Calories</div><div class="big" id="calNum">0</div><div class="mini">goal 1650</div></div>
+      <div class="stat"><div class="mini">Tea / Water</div><div class="big" id="waterNum">0</div><div class="mini">oz</div></div>
+      <div class="stat"><div class="mini">Protein</div><div class="big" id="proteinNum">0</div><div class="mini">g</div></div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Food search</h2>
+    <p class="sub">Start typing a restaurant, item, or your usual food.</p>
+    <input id="foodInput" placeholder="Chipotle bowl, Chick-fil-A nuggets, Greek yogurt..." oninput="showMatches()" />
+    <div id="dropdown" class="dropdown" style="display:none"></div>
+    <div class="row" style="margin-top:10px">
+      <button onclick="addSelected()">Add selected food</button>
+      <button class="secondary" onclick="saveFavorite()">Save to my foods</button>
+    </div>
+    <p class="mini" id="selectedText">No food selected yet.</p>
+  </div>
+
+  <div class="card">
+    <h2>My common foods</h2>
+    <div id="favorites"></div>
+  </div>
+
+  <div class="card">
+    <h2>Mood + craving</h2>
+    <div class="row">
+      <select id="mood">
+        <option>Good</option>
+        <option>Okay</option>
+        <option>Stressed</option>
+        <option>Emotional</option>
+        <option>Overwhelmed</option>
+      </select>
+      <select id="craving">
+        <option>None</option>
+        <option>Sweet</option>
+        <option>Salty</option>
+        <option>Fast Food</option>
+        <option>Snacky</option>
+      </select>
+    </div>
+    <button style="margin-top:10px" onclick="guideDay()">Guide my day</button>
+    <div id="guideText" class="sub" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Meal recommendation</h2>
+    <button onclick="mealIdea()">What should I eat next?</button>
+    <div id="mealText" class="sub" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tea / water</h2>
+    <div class="row">
+      <button onclick="drink(8)">+8 oz</button>
+      <button onclick="drink(16)">+16 oz</button>
+    </div>
+    <p class="sub" id="waterText">Hydration helps with appetite control and water retention.</p>
+  </div>
+
+  <div class="card">
+    <h2>Medication</h2>
+    <div class="row">
+      <input id="medName" placeholder="Medication name" />
+      <input id="medTime" placeholder="Time" />
+    </div>
+    <button style="margin-top:10px" onclick="saveMed()">Save medication</button>
+    <div id="medList" class="sub" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Daily health insight</h2>
+    <p id="dailyInsight" class="sub"></p>
+  </div>
+
+  <div class="card">
+    <h2>Rough day button</h2>
+    <button onclick="panicButton()">I’m about to spiral</button>
+    <div id="panicText" class="sub" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+const goal = 1650;
+let calories = 0;
+let water = 0;
+let protein = 0;
+let selected = null;
+let meds = JSON.parse(localStorage.getItem("sc_meds") || "[]");
+let favorites = JSON.parse(localStorage.getItem("sc_favorites") || "[]");
+
+const foods = [
+  {name:"Chick-fil-A Nuggets (8 ct)", brand:"Chick-fil-A", cal:250, protein:27, tags:["fast food","nuggets","protein"]},
+  {name:"Chick-fil-A Original Chicken Sandwich", brand:"Chick-fil-A", cal:420, protein:29, tags:["fast food","sandwich"]},
+  {name:"McDonald's Cheeseburger", brand:"McDonald's", cal:300, protein:15, tags:["fast food","burger"]},
+  {name:"McDonald's 6 pc McNuggets", brand:"McDonald's", cal:250, protein:14, tags:["fast food","nuggets"]},
+  {name:"Starbucks Iced Caffè Latte (Grande)", brand:"Starbucks", cal:130, protein:8, tags:["drink","coffee"]},
+  {name:"Chipotle Chicken Burrito Bowl", brand:"Chipotle", cal:650, protein:40, tags:["fast food","bowl"]},
+  {name:"Chipotle Chicken Salad Bowl", brand:"Chipotle", cal:470, protein:38, tags:["fast food","salad"]},
+  {name:"Subway 6-inch Turkey Breast", brand:"Subway", cal:280, protein:18, tags:["sandwich","fast food"]},
+  {name:"Panera Greek Yogurt with Mixed Berries", brand:"Panera", cal:250, protein:16, tags:["breakfast","sweet"]},
+  {name:"Greek Yogurt", brand:"Home", cal:120, protein:15, tags:["snack","protein"]},
+  {name:"Grilled Chicken Breast", brand:"Home", cal:200, protein:35, tags:["protein","meal"]},
+  {name:"Protein Bar", brand:"Home", cal:200, protein:20, tags:["snack","protein"]},
+  {name:"Apple", brand:"Home", cal:95, protein:0, tags:["fruit","snack"]},
+  {name:"String Cheese", brand:"Home", cal:80, protein:7, tags:["snack","protein"]},
+  {name:"Dark Chocolate (2 squares)", brand:"Home", cal:120, protein:2, tags:["sweet","snack"]},
+  {name:"Popcorn (light, 3 cups)", brand:"Home", cal:100, protein:3, tags:["salty","snack"]},
+];
+
+function persist(){
+  localStorage.setItem("sc_favorites", JSON.stringify(favorites));
+  localStorage.setItem("sc_meds", JSON.stringify(meds));
+  localStorage.setItem("sc_calories", calories);
+  localStorage.setItem("sc_water", water);
+  localStorage.setItem("sc_protein", protein);
+}
+function hydrateState(){
+  calories = Number(localStorage.getItem("sc_calories") || 0);
+  water = Number(localStorage.getItem("sc_water") || 0);
+  protein = Number(localStorage.getItem("sc_protein") || 0);
+}
+function updateTop(){
+  document.getElementById("calNum").textContent = calories;
+  document.getElementById("waterNum").textContent = water;
+  document.getElementById("proteinNum").textContent = protein;
+  const pct = Math.min((calories / goal) * 100, 100);
+  document.getElementById("bar").style.width = pct + "%";
+}
+function showMatches(){
+  const q = document.getElementById("foodInput").value.trim().toLowerCase();
+  const dd = document.getElementById("dropdown");
+  dd.innerHTML = "";
+  if(!q){ dd.style.display = "none"; return; }
+  const matches = [...favorites, ...foods.filter(f => !favorites.find(x => x.name===f.name))]
+    .filter(item => (item.name + " " + item.brand + " " + (item.tags||[]).join(" ")).toLowerCase().includes(q))
+    .slice(0,12);
+
+  if(!matches.length){
+    dd.style.display = "block";
+    dd.innerHTML = '<div class="option">No close match yet<small>Try restaurant + item name</small></div>';
+    return;
+  }
+  matches.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerHTML = `${item.name} <small>${item.brand} • ${item.cal} cal • ${item.protein}g protein</small>`;
+    div.onclick = () => {
+      selected = item;
+      document.getElementById("foodInput").value = item.name;
+      document.getElementById("selectedText").textContent = `Selected: ${item.name} — ${item.cal} cal, ${item.protein}g protein`;
+      dd.style.display = "none";
+    };
+    dd.appendChild(div);
+  });
+  dd.style.display = "block";
+}
+function addSelected(){
+  if(!selected){
+    document.getElementById("selectedText").textContent = "Pick a food from the dropdown first.";
+    return;
+  }
+  calories += selected.cal;
+  protein += selected.protein || 0;
+  updateTop();
+  persist();
+  document.getElementById("selectedText").textContent = `Added: ${selected.name}`;
+  document.getElementById("foodInput").value = "";
+  selected = null;
+  mealIdea();
+}
+function saveFavorite(){
+  if(!selected){ document.getElementById("selectedText").textContent = "Pick a food first, then save it."; return; }
+  if(!favorites.find(f => f.name === selected.name)){
+    favorites.unshift(selected);
+    renderFavorites();
+    persist();
+  }
+}
+function renderFavorites(){
+  const el = document.getElementById("favorites");
+  el.innerHTML = "";
+  if(!favorites.length){
+    el.innerHTML = '<p class="sub">Your common foods will show here.</p>';
+    return;
+  }
+  favorites.forEach(item => {
+    const chip = document.createElement("button");
+    chip.className = "food-chip";
+    chip.style.width = "auto";
+    chip.style.border = "none";
+    chip.style.cursor = "pointer";
+    chip.textContent = `${item.name} • ${item.cal}`;
+    chip.onclick = () => {
+      selected = item;
+      document.getElementById("selectedText").textContent = `Selected: ${item.name} — ${item.cal} cal, ${item.protein}g protein`;
+      document.getElementById("foodInput").value = item.name;
+    };
+    el.appendChild(chip);
+  });
+}
+function guideDay(){
+  const mood = document.getElementById("mood").value;
+  const craving = document.getElementById("craving").value;
+  let msg = "";
+  if(mood === "Emotional" && craving === "Sweet"){
+    msg = "Rough day plan: don’t white-knuckle it. Have a controlled sweet choice like Greek yogurt or 2 squares of dark chocolate, then pause 10 minutes.";
+  } else if(mood === "Overwhelmed"){
+    msg = "Keep today simple: 2 meals + 1 protein snack. Do not chase perfect. Just protect tonight.";
+  } else if(mood === "Stressed" && craving === "Salty"){
+    msg = "Go protein first so salty cravings don’t turn into all-day snacking: grilled chicken, cheese, turkey, or a protein bar.";
+  } else if(craving === "Fast Food"){
+    msg = "Fast-food guardrail: pick grilled or bowl-style meals, skip sugary drinks, and avoid turning one meal into a whole-day spiral.";
+  } else if(craving === "Snacky"){
+    msg = "Snacky day plan: pair crunchy with protein. Example: popcorn + string cheese, apple + yogurt.";
+  } else {
+    msg = "Today’s best move: first meal with protein, second meal balanced, and keep late-night calories lighter.";
+  }
+  document.getElementById("guideText").textContent = msg;
+}
+function mealIdea(){
+  let msg = "";
+  if(calories < 350){
+    msg = "Because you tend to skip breakfast, your first meal should steady you: chicken bowl, Subway turkey sandwich, or Greek yogurt + fruit + protein.";
+  } else if(calories < 900){
+    msg = "You still have room. Best choice: protein + fiber. Try grilled chicken, salad with protein, or a Chipotle salad bowl.";
+  } else if(calories < 1300){
+    msg = "Protect tonight. Keep the next meal simple and satisfying: sandwich with protein, chicken and veggies, or yogurt + fruit if you are not very hungry.";
+  } else {
+    msg = "Late-day safety mode: keep it light and controlled. Try Greek yogurt, popcorn, string cheese, or tea first if you are unsure whether it’s hunger.";
+  }
+  document.getElementById("mealText").textContent = msg;
+}
+function drink(oz){
+  water += oz;
+  document.getElementById("waterText").textContent = `Hydration today: ${water} oz. Your cold black tea can count toward fluids.`;
+  updateTop();
+  persist();
+}
+function saveMed(){
+  const name = document.getElementById("medName").value.trim();
+  const time = document.getElementById("medTime").value.trim();
+  if(!name || !time) return;
+  meds.push({name,time});
+  document.getElementById("medName").value = "";
+  document.getElementById("medTime").value = "";
+  renderMeds();
+  persist();
+}
+function renderMeds(){
+  const el = document.getElementById("medList");
+  if(!meds.length){ el.textContent = "No medication saved yet."; return; }
+  el.innerHTML = meds.map(m => `• ${m.name} at ${m.time}`).join("<br>");
+}
+function panicButton(){
+  const msg = calories < 900
+    ? "Pause. You are not failing. Drink tea, eat protein first, and decide again in 10 minutes."
+    : "Protect the rest of the day: tea first, then choose one light protein-based option. One rough moment does not ruin the day.";
+  document.getElementById("panicText").textContent = msg;
+}
+function insight(){
+  const tips = [
+    "Fat loss works better when you stop the all-or-nothing pattern. One better choice still counts.",
+    "Protein usually keeps you fuller than quick snack foods, which helps protect your evenings.",
+    "Skipping meals can backfire if it turns into night overeating. A steady first meal often helps.",
+    "Weekend consistency matters more than weekday perfection if weekends are where calories climb.",
+    "Hydration can reduce fake hunger and may help with the bloated, heavy feeling.",
+    "A fast meal is not a failed meal. The win is choosing the better version when life is busy.",
+    "You do not need to eat perfectly to lose weight. You need enough good decisions, repeated."
+  ];
+  document.getElementById("dailyInsight").textContent = tips[new Date().getDate() % tips.length];
+}
+
+hydrateState();
+updateTop();
+renderFavorites();
+renderMeds();
+mealIdea();
+insight();
+</script>
+</body>
+</html>
